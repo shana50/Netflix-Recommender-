@@ -1,0 +1,107 @@
+import pandas as pd
+import numpy as np
+from datetime import datetime
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.cluster import KMeans
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS 
+
+df = pd.read_csv("netflix_titles.csv")
+
+df["tv_age"] = 2025 - df['release_year']
+df["primary_genre"] = df['listed_in'].str.split(',').str[0]
+df["tv_type"] = df['type']
+df["origin"] = df['country']
+df["rating"] = df['rating']
+
+
+def tvAge(release):
+    if release <= 5:
+        return ("New")
+    elif release > 5 and release <= 20:
+        return ("Modern")
+    elif release > 20 and release <= 50: 
+        return ("Old")
+    else: 
+        return ("Ancient")
+
+def tvRating(rate):
+    if rate in {"TV-Y, TV-Y7, TV_G"}:
+        return ("Children/Family")
+    elif rate in {"TV-PG, TV-14"}:
+        return ("Teens")
+    elif rate in {"TV-14, TV-MA"}:
+        return ("Young Adults")
+    elif rate == "TV-MA":
+        return ("Adults")
+    else:
+        return ("Not Rated")
+
+df["tv_age_group"] = df['tv_age'].apply(tvAge)    
+
+df["tv_rating_group"] = df['rating'].apply(tvRating)
+
+not_topics = set(ENGLISH_STOP_WORDS)
+custom_stopwords = [
+    "Young", "Years", "Year", "Women", "Woman", "Wife", "True", "Takes", "Special", 
+    "Son", "Old", "New","Mother", "Man", "Lives", "High", "Girl", "Help", "Gets", 
+    "Friend", "Finds", "Father", "Daughter", "Boy", "Best", "Way", "Soon", "Save", 
+    "Return", "Make", "Group", "Follows", "Falls", "Day", "Brother", "Based", "Tries"
+    "Time", "Stand", "Returns", "Past", "Tries", "Small", "Real", "Sets", "Husband"
+    "Big" 
+]
+
+
+not_topics.update(word.lower() for word in custom_stopwords)
+
+tfidf = TfidfVectorizer(
+    max_features=50,
+    stop_words=list(not_topics),
+    lowercase=True
+)
+
+
+tfidf_matrix = tfidf.fit_transform(df["description"])
+movie_categories = tfidf.get_feature_names_out()
+
+
+tfidf_df = pd.DataFrame(
+    tfidf_matrix.toarray(),
+    columns=tfidf.get_feature_names_out(),
+    index=df.index
+)
+
+
+keyword_to_movies = {}
+for word in movie_categories:
+    keyword_to_movies[word] = df.loc[
+        tfidf_df[word] > 0, "title"
+    ].tolist()
+
+
+movie_breakdown = input("Enter the Netflix title you want to watch. Enter IDK if you would like recommendations.").strip().lower()
+
+movie_finder = df[df['title'].str.lower() == movie_breakdown]
+
+if not movie_finder.empty:
+    idx = movie_finder.index[0]
+    print("Movie Analysis")
+    print("Title:", df.loc[idx, "title"])
+    print("Type:", df.loc[idx, "tv_type"])
+    print("Primary Genre:", df.loc[idx, "primary_genre"])
+    print("Age Group:", df.loc[idx, "tv_age_group"])
+    print("Rating Group:", df.loc[idx, "tv_rating_group"])
+    print("Origin:", df.loc[idx, "origin"])
+
+
+elif movie_breakdown == "idk":
+    print("Movie recommendations")
+    for word in tfidf_df.columns:
+        movies = df.loc[tfidf_df[word] > 0, "title"].head(5).tolist()
+        if movies:
+            print(f"\n{word.upper()}:")
+            for m in movies:
+                print("  -", m)
+
+else:
+    print("Movie not found.")
+
