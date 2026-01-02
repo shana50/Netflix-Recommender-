@@ -25,7 +25,7 @@ def tvAge(release):
         return ("Ancient")
 
 def tvRating(rate):
-    if rate in {"TV-Y, TV-Y7, TV_G"}:
+    if rate in {"TV-Y", "TV-Y7", "TV_G"}:
         return ("Children/Family")
     elif rate in {"TV-PG, TV-14"}:
         return ("Teens")
@@ -45,7 +45,7 @@ custom_stopwords = [
     "Young", "Years", "Year", "Women", "Woman", "Wife", "True", "Takes", "Special", 
     "Son", "Old", "New","Mother", "Man", "Lives", "High", "Girl", "Help", "Gets", 
     "Friend", "Finds", "Father", "Daughter", "Boy", "Best", "Way", "Soon", "Save", 
-    "Return", "Make", "Group", "Follows", "Falls", "Day", "Brother", "Based", "Tries"
+    "Return", "Make", "Group", "Follows", "Falls", "Day", "Brother", "Based", "Tries",
     "Time", "Stand", "Returns", "Past", "Tries", "Small", "Real", "Sets", "Husband"
     "Big" 
 ]
